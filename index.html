@@ -11,24 +11,27 @@ body{margin:0;font-family:Arial,Helvetica,sans-serif;display:flex;background:#dd
 #ctl h4{margin:16px 0 0;border-top:1px solid #ccc;padding-top:8px}
 #ctl button{width:100%;margin-top:10px;padding:8px;font-weight:bold;cursor:pointer}
 #pages{flex:1;padding:20px;overflow:auto}
-.page{background:#fff;margin:0 auto 20px;padding:8mm;box-shadow:0 0 6px #888;display:flex;flex-direction:column;overflow:hidden}
-.page h2{margin:0 0 3mm;font-size:16pt;line-height:1.2}
+.page{background:#fff;margin:0 auto 20px;padding:8mm;box-shadow:0 0 6px #888;overflow:hidden}
+.pb{display:flex;flex-direction:column;height:100%;width:100%;transform-origin:top left}
+.page h2{margin:0 0 3mm;font-size:16pt;line-height:1.2;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table{border-collapse:collapse;width:100%;table-layout:fixed;flex:1}
 table.fx{flex:none}
-td,th{border:0.3pt solid #999;font-size:7pt;padding:0 2px;overflow:hidden;white-space:nowrap}
+td,th{border:0.3pt solid #999;font-size:var(--fs,7pt);line-height:1.1;padding:0 2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+td.fs{background:#dde8fb;border-left:1.2pt solid #4a72c4}
+td.fc{background:#eef3fd;border-left:1.2pt solid #4a72c4}
 th{background:#eee}
 .we{background:#e8e8e8}
 .hol{background:#ffd9d9}
-.kw{color:#666;font-size:6pt}
-.hn{font-size:6pt;color:#b00}
+.kw{color:#666;font-size:min(6pt,var(--fs,7pt))}
+.hn{font-size:min(6pt,var(--fs,7pt));color:#b00}
 tr.hr td{border-top:0.8pt solid #555}
 .tl{text-align:right;vertical-align:top}
-.sub{color:#888;font-size:6pt}
+.sub{color:#888;font-size:min(6pt,var(--fs,7pt))}
 .lbl{font-size:6pt;color:#666;font-weight:bold}
-.fixc{font-size:6.5pt}
+.fixc{font-size:min(6.5pt,var(--fs,7pt))}
 .nt{vertical-align:top;padding:1mm 2mm;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(5mm - 0.3pt),#ccc calc(5mm - 0.3pt),#ccc 5mm);background-position:0 1mm}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-@media print{body{background:none;display:block}#ctl{display:none}#pages{padding:0}.page{margin:0;box-shadow:none;page-break-after:always}}
+@media print{body{background:none;display:block}#ctl{display:none}#pages{padding:0}.page{margin:0;box-shadow:none;page-break-after:always}.page:last-child{page-break-after:auto}}
 </style></head><body>
 <div id="ctl">
 <h3>Kalender-Generator</h3>
@@ -49,9 +52,9 @@ tr.hr td{border-top:0.8pt solid #555}
 <label>Uhrzeit von / bis</label><div style="display:flex;gap:4px"><input id="h1" type="number" value="7" min="0" max="23"><input id="h2" type="number" value="20" min="0" max="23"></div>
 <label>Takt</label><select id="step"><option value="60">Ganze Stunden</option><option value="30">Halbe Stunden</option><option value="15">Viertelstunden</option></select>
 <label>Feste Termine / To-dos</label><select id="fixmode"><option value="0">aus</option><option value="1">nur Werktage</option><option value="2">Werktage und Wochenende</option></select>
-<label>Feste Einträge Werktage (eine Zeile je Eintrag)</label><textarea id="fixwd" rows="3" placeholder="z. B. 08:30 Teamrunde"></textarea>
+<label>Feste Einträge Werktage (eine Zeile je Eintrag)</label><textarea id="fixwd" rows="3" placeholder="08:30 Teamrunde&#10;12:00-13:00 Mittag&#10;Post prüfen"></textarea>
 <label>Feste Einträge Wochenende (eine Zeile je Eintrag)</label><textarea id="fixwe" rows="2"></textarea>
-<label>Zusätzliche freie Zeilen</label><input id="fixfree" type="number" value="1" min="0" max="10">
+<div style="color:#666;font-size:11px;margin-top:2px">Eintrag mit Uhrzeit beginnen (z. B. „08:30 Teamrunde“ oder „12:00-13:00 Mittag“): Er erscheint im Stundenraster zu dieser Zeit. Einträge ohne Uhrzeit stehen in einer Zeile „o. Zeit“.</div>
 <label>Feld „Besonderheiten“</label><select id="notes"><option value="0">aus</option><option value="1">an</option></select>
 <label>Zeilen für Besonderheiten</label><input id="noteslines" type="number" value="3" min="1" max="20">
 
@@ -103,18 +106,39 @@ const hol=d=>hols(d.getFullYear(),$('state').value)[key(d)];
 const cls=d=>hol(d)?'hol':(wd(d)>4?'we':'');
 let PH=297;
 function setup(){const p=$('paper').value,o=$('orient').value;let w=p=='A4'?210:297,h=p=='A4'?297:420;if(o=='landscape')[w,h]=[h,w];PH=h;
-$('pagestyle').textContent=`@page{size:${p} ${o};margin:0}.page{width:${w}mm;height:${h}mm}`;}
-function page(title,inner){return `<div class="page"><h2>${title}</h2>${inner}</div>`;}
+$('pagestyle').textContent=`@page{size:${p} ${o};margin:0}.page{width:${w}mm;height:${h-0.5}mm}`;}
+function page(title,inner){return `<div class="page"><div class="pb"><h2>${title}</h2>${inner}</div></div>`;}
+// Alles muss auf die Seite passen: zu großen Inhalt proportional verkleinern
+function fitPages(){document.querySelectorAll('.page').forEach(p=>{const b=p.querySelector('.pb');b.style.transform='';b.style.width=b.style.height='';
+const cs=getComputedStyle(p),aw=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=p.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+const s=Math.min(1,aw/b.scrollWidth,ah/b.scrollHeight);if(s<0.999){b.style.transform=`scale(${s})`;b.style.width=(100/s)+'%';b.style.height=(100/s)+'%';}});}
+const fsFor=rowH=>Math.max(4,Math.min(7,rowH*2.835*0.78)).toFixed(1)+'pt';
 
 // Zeilen für Woche/Tag: Stundenraster mit Takt oder freie Zeilen
-function rows(){if($('times').value=='1'){const st=+$('step').value,a=[];
+const grid=()=>$('times').value=='1';
+function rows(minN=0){if(grid()){const st=+$('step').value,a=[];
 for(let h=+$('h1').value;h<=+$('h2').value;h++)for(let m=0;m<60;m+=st)a.push(m==0?{l:pad(h)+':00',c:'hr'}:{l:':'+pad(m),c:'sub'});return a;}
-return Array.from({length:Math.max(1,+$('lines').value)},()=>({l:'',c:''}));}
+return Array.from({length:Math.max(1,+$('lines').value,minN)},()=>({l:'',c:''}));}
 // Feste Termine / To-dos
 const listOf=id=>$(id).value.split('\n').map(s=>s.trim()).filter(Boolean);
-function fixInfo(){const mode=+$('fixmode').value;if(!mode)return{mode,n:0};const wdl=listOf('fixwd'),wel=listOf('fixwe'),free=Math.max(0,+$('fixfree').value);
-return{mode,wdl,wel,n:Math.max(1,Math.max(wdl.length,mode==2?wel.length:0)+free)};}
-const fixFor=(F,d)=>wd(d)>4?(F.mode==2?F.wel:null):F.wdl;
+function fixInfo(){const mode=+$('fixmode').value;return{mode,wdl:mode?listOf('fixwd'):[],wel:mode==2?listOf('fixwe'):[]};}
+const fixFor=(F,d)=>!F.mode?null:wd(d)>4?(F.mode==2?F.wel:null):F.wdl;
+// "08:30 Text", "8.30 Uhr Text", "12:00-13:00 Text", "9 Uhr Text"
+function parseFix(s){let m=s.match(/^(\d{1,2})[:.](\d{2})(?:\s*(?:-|–|bis)\s*(\d{1,2})[:.](\d{2}))?\s*(?:Uhr)?\s*(.*)$/);
+if(!m){const u=s.match(/^(\d{1,2})\s*Uhr\s*(.*)$/);if(u)m=[s,u[1],'00',null,null,u[2]];}
+if(!m||+m[1]>23||+m[2]>59)return{t:null,raw:s,txt:s};
+const t=+m[1]*60+ +m[2],e=m[3]!=null?+m[3]*60+ +m[4]:null;
+return{t,e:e!=null&&e>t?e:null,raw:s,txt:m[5]||'',lab:pad(+m[1])+':'+m[2]};}
+// Feste Einträge eines Tages auf die Zeilen verteilen
+function placeFix(L,R){const cells=R.map(()=>null),un=[];if(!L)return{cells,un};const it=L.map(parseFix);
+const put=(i,txt,c)=>{const o=cells[i];if(!o)cells[i]={txt,c};else{if(txt)o.txt=o.txt?o.txt+' · '+txt:txt;if(c=='fs')o.c='fs';}};
+if(grid()){const h1=+$('h1').value*60,st=+$('step').value,n=R.length;
+it.forEach(x=>{if(x.t==null){un.push(x.raw);return;}
+const r=Math.floor((x.t-h1)/st),out=r<0||r>=n,i=Math.min(n-1,Math.max(0,r));
+put(i,((out||(x.t-h1)%st)?x.lab+' ':'')+x.txt,'fs');
+if(x.e&&!out){const j=Math.min(n-1,Math.ceil((x.e-h1)/st)-1);for(let k=i+1;k<=j;k++)put(k,'','fc');}});}
+else it.sort((a,b)=>(a.t??1e9)-(b.t??1e9)).forEach((x,k)=>{cells[k]={txt:x.raw,c:'fs'};});
+return{cells,un};}
 const FH=5,HH=9,TITLE=11,PADV=16,SAFE=3;
 const notesOn=()=>$('notes').value=='1';
 const notesH=()=>Math.max(1,+$('noteslines').value)*5+2;
@@ -132,25 +156,29 @@ let d=new Date(y,m,1);d=addD(d,-wd(d));const last=new Date(y,m+1,0);
 while(d<=last){t+=`<tr><td class="kw" style="text-align:center">${kw(d)}</td>`;for(let i=0;i<7;i++){const x=addD(d,i),h=hol(x),o=x.getMonth()!=m;t+=`<td class="${cls(x)}" style="vertical-align:top;${o?'color:#bbb':''}">${x.getDate()}${h?`<br><span class="hn">${h}</span>`:''}</td>`;}t+='</tr>';d=addD(d,7);}
 return page(`${MN[m]} ${y}`,t+'</table>');}
 
-function weekPage(mon){const R=rows(),T=$('times').value=='1',F=fixInfo(),lab=T||F.n>0,N=notesOn();
-const rowH=Math.max(3,(PH-PADV-TITLE-HH-F.n*FH-(N?notesH():0)-SAFE)/R.length).toFixed(2);
-let t='<table class="fx">'+(lab?'<col style="width:10mm">':'')+'<col><col><col><col><col><col><col>';
+const cellHtml=(c,base)=>c?`<td class="${c.c} fixc">${esc(c.txt)}</td>`:`<td class="${base}"></td>`;
+function weekPage(mon){const T=grid(),F=fixInfo(),N=notesOn(),days=[...Array(7).keys()].map(i=>addD(mon,i));
+const Ls=days.map(x=>fixFor(F,x)),R=rows(Math.max(0,...Ls.map(L=>L?L.length:0))),P=Ls.map(L=>placeFix(L,R));
+const U=Math.max(0,...P.map(p=>p.un.length)),lab=T;
+const rowH=Math.max(2,(PH-PADV-TITLE-HH-U*FH-(N?notesH():0)-SAFE)/R.length);
+let t=`<table class="fx" style="--fs:${fsFor(rowH)}">`+(lab?'<col style="width:10mm">':'')+'<col><col><col><col><col><col><col>';
 t+=`<tr style="height:${HH}mm">`+(lab?'<th></th>':'');
-for(let i=0;i<7;i++){const x=addD(mon,i),h=hol(x);t+=`<th class="${cls(x)}">${WDL[i]} ${pad(x.getDate())}.${pad(x.getMonth()+1)}.${h?`<br><span class="hn">${h}</span>`:''}</th>`;}t+='</tr>';
-for(let j=0;j<F.n;j++){t+=`<tr style="height:${FH}mm"><td class="lbl">${j==0?'Fest':''}</td>`;
-for(let i=0;i<7;i++){const x=addD(mon,i),L=fixFor(F,x);t+=`<td class="${L?cls(x):'we'} fixc">${L&&L[j]?esc(L[j]):''}</td>`;}t+='</tr>';}
-R.forEach(r=>{t+=`<tr class="${r.c=='hr'?'hr':''}" style="height:${rowH}mm">`+(lab?`<td class="tl ${r.c=='sub'?'sub':''}">${r.l}</td>`:'');for(let i=0;i<7;i++)t+=`<td class="${cls(addD(mon,i))}"></td>`;t+='</tr>'});
+days.forEach((x,i)=>{const h=hol(x);t+=`<th class="${cls(x)}" style="font-size:7pt">${WDL[i]} ${pad(x.getDate())}.${pad(x.getMonth()+1)}.${h?`<br><span class="hn">${h}</span>`:''}</th>`;});t+='</tr>';
+for(let j=0;j<U;j++){t+=`<tr style="height:${FH}mm"><td class="lbl">${j==0?'o. Zeit':''}</td>`;
+days.forEach((x,i)=>{const s=P[i].un[j];t+=cellHtml(s?{txt:s,c:'fs'}:null,Ls[i]?cls(x):'we');});t+='</tr>';}
+R.forEach((r,k)=>{t+=`<tr class="${r.c=='hr'?'hr':''}" style="height:${rowH.toFixed(2)}mm">`+(lab?`<td class="tl ${r.c=='sub'?'sub':''}">${r.l}</td>`:'');days.forEach((x,i)=>t+=cellHtml(P[i].cells[k],cls(x)));t+='</tr>'});
 t+='</table>';if(N)t+=notesBox('Besonderheiten der Woche',lab?8:7);
 return page(`KW ${kw(mon)} · ${fmt(mon)} – ${fmt(addD(mon,6))}`,t);}
 
-function dayPage(d){const R=rows(),T=$('times').value=='1',h=hol(d),F=fixInfo(),L=F.n?fixFor(F,d):null,N=notesOn();
-const fixH=L?(6+F.n*FH+2):0;
-const rowH=Math.max(3,(PH-PADV-TITLE-fixH-(N?notesH():0)-SAFE)/R.length).toFixed(2);
+function dayPage(d){const T=grid(),h=hol(d),F=fixInfo(),L=fixFor(F,d),N=notesOn();
+const R=rows(L?L.length:0),P=placeFix(L,R);
+const fixH=P.un.length?(6+P.un.length*FH+2):0;
+const rowH=Math.max(2,(PH-PADV-TITLE-fixH-(N?notesH():0)-SAFE)/R.length);
 let t='';
-if(L){t+=`<table class="fx" style="margin-bottom:2mm"><tr style="height:6mm"><th style="text-align:left">Feste Termine / To-dos</th></tr>`;
-for(let j=0;j<F.n;j++)t+=`<tr style="height:${FH}mm"><td class="fixc">${L[j]?esc(L[j]):''}</td></tr>`;t+='</table>';}
-t+='<table class="fx">'+(T?'<col style="width:14mm"><col>':'');
-R.forEach(r=>{t+=`<tr class="${r.c=='hr'?'hr':''}" style="height:${rowH}mm">${T?`<td class="tl ${r.c=='sub'?'sub':''}">${r.l}</td>`:''}<td></td></tr>`});
+if(P.un.length){t+=`<table class="fx" style="margin-bottom:2mm"><tr style="height:6mm"><th style="text-align:left">Feste To-dos ohne Uhrzeit</th></tr>`;
+P.un.forEach(s=>t+=`<tr style="height:${FH}mm"><td class="fs fixc">${esc(s)}</td></tr>`);t+='</table>';}
+t+=`<table class="fx" style="--fs:${fsFor(rowH)}">`+(T?'<col style="width:14mm"><col>':'');
+R.forEach((r,k)=>{t+=`<tr class="${r.c=='hr'?'hr':''}" style="height:${rowH.toFixed(2)}mm">${T?`<td class="tl ${r.c=='sub'?'sub':''}">${r.l}</td>`:''}${cellHtml(P.cells[k],'')}</tr>`});
 t+='</table>';if(N)t+=notesBox('Besonderheiten des Tages',1);
 return page(`${WDL[wd(d)]}, ${fmt(d)} · KW ${kw(d)}${h?' · '+h:''}`,t);}
 
@@ -160,7 +188,7 @@ else if(v=='quarter'){const q=+$('quarter').value-1;html=page(`${q+1}. Quartal $
 else if(v=='month'){for(let i=0;i<n;i++){const d=new Date(s.getFullYear(),s.getMonth()+i,1);html+=monthPage(d.getFullYear(),d.getMonth());}}
 else if(v=='week'){const m=addD(s,-wd(s));for(let i=0;i<n;i++)html+=weekPage(addD(m,7*i));}
 else{for(let i=0;i<n;i++)html+=dayPage(addD(s,i));}
-$('pages').innerHTML=html;}
+$('pages').innerHTML=html;fitPages();}
 
 function toExcel(){const wb=XLSX.utils.book_new();
 const B={style:'thin',color:{rgb:'999999'}},BD={top:B,bottom:B,left:B,right:B};
@@ -177,6 +205,7 @@ if(td.style.border!='none')s.border=BD;
 if(td.classList.contains('tl'))s.alignment.horizontal='right';
 let fill=null;if(td.tagName=='TH'){fill='EEEEEE';s.font.bold=true;}
 if(td.classList.contains('we'))fill='E8E8E8';if(td.classList.contains('hol'))fill='FFD9D9';
+if(td.classList.contains('fs'))fill='DDE8FB';if(td.classList.contains('fc'))fill='EEF3FD';
 if(fill)s.fill={patternType:'solid',fgColor:{rgb:fill}};
 if(td.querySelector('.hn')){s.font.color={rgb:'BB0000'};s.font.sz=7;}
 else if(td.querySelector('.kw')||td.classList.contains('kw')){s.font.color={rgb:'666666'};s.font.sz=6;}
